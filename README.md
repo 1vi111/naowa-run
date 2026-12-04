@@ -6,23 +6,82 @@
 
 ![cover](screenshots/shot_1_cover.png)
 
-## 一、怎么跑起来
+## 一、编译与运行
 
-| 方式 | 操作 |
+### 1. 前置条件
+
+- **一个 C 编译器**：MSVC / gcc / clang / TinyCC 任选其一，**零第三方库**
+- **终端**：宽度 ≥ 122 列、高度 ≥ 39 行（Windows 建议用 **Windows Terminal**，真彩支持最好；程序启动时会尝试调整窗口并提示）
+- 仓库**不含编译产物**（`*.exe` 已在 `.gitignore` 里排除），需要先自己编译
+
+### 2. 编译
+
+以下命令都在**仓库根目录**执行，源文件名为 `naowa_run.c`。
+
+**Windows · 一键脚本（推荐）**
+
+```bat
+build.bat
+```
+
+> 脚本会自动定位 MSVC（手设 `INCLUDE`/`LIB`，不依赖 vcvars），失败再依次回退 gcc、TinyCC。
+
+**Windows · 手敲命令**
+
+```bat
+:: MSVC —— 在 "x64 Native Tools Command Prompt for VS" 里执行
+cl /nologo /O2 /utf-8 /W3 /Fe:naowa.exe naowa_run.c
+
+:: MinGW / gcc
+gcc -O2 -o naowa.exe naowa_run.c
+
+:: TinyCC（请用 32 位版本，原因见本节末尾的编译器注意）
+tcc -O2 -o naowa.exe naowa_run.c
+```
+
+**Linux / macOS**
+
+```bash
+gcc -O2 -o naowa naowa_run.c -lm
+# 或者
+clang -O2 -o naowa naowa_run.c -lm
+```
+
+> `-lm` 不能省：`math.h` 的 `fminf` / `sinf` / `powf` 需要显式链接数学库（Windows 下 MSVC / MinGW 默认已链，所以那边不用加）。
+> 源码用 `#ifdef _WIN32` 做了双实现（Win32 控制台 API / POSIX `termios`），Linux 和 macOS 直接编译即可。
+
+编译成功后，当前目录会得到 `naowa.exe`（Windows）或 `naowa`（Linux / macOS）。
+
+### 3. 运行
+
+```bat
+naowa.exe
+```
+
+```bash
+./naowa
+```
+
+### 4. 命令行参数
+
+| 命令 | 作用 |
 | --- | --- |
-| 直接玩 | 双击 `naowa.exe`（推荐用 **Windows Terminal** 打开） |
-| 重新编译 | 双击 `build.bat`（自动定位 MSVC，失败则回退 gcc / TinyCC） |
-| 看 AI 玩 | `naowa.exe --demo` |
-| 导出截图 | `naowa.exe --shots out` → 4 张 `out_*.bmp`（从超采样缓冲导出，默认 720×432） |
-| 看障碍物大图 | `naowa.exe --obstacles out` → `out_obstacles.bmp`（三个障碍放中间，6 倍放大，专门用来看材质和描边） |
-| 量渲染开销 | `naowa.exe --bench 200` → 打印每帧毫秒数和 fps（纯 CPU，不含终端输出） |
-| 老终端配色发灰 | `naowa.exe --256` 强制 256 色模式 |
+| `naowa.exe` | 开始游戏 |
+| `naowa.exe --demo` | 看 AI 机器人自动演示 |
+| `naowa.exe --shots out` | 导出 4 张 `out_*.bmp` 截图（从超采样缓冲导出，默认 720×432） |
+| `naowa.exe --obstacles out` | 导出 `out_obstacles.bmp`：三个障碍居中、默认 6 倍放大，用来看材质和描边 |
+| `naowa.exe --bench 200` | 只算渲染耗时跑 200 帧，打印 ms/帧 与 fps（纯 CPU，不含终端输出） |
+| `naowa.exe --256` | 强制 256 色模式（老终端配色发灰时用） |
+| `naowa.exe --tc` | 强制真彩模式（覆盖自动探测） |
+| `naowa.exe --check` | 渲染自检：统计画面亮度分布与颜色数，确认没画崩 |
+| `naowa.exe --selftest` | 无交互自检：机器人跑 2700 帧，输出死亡次数 / 得分 |
+| `naowa.exe --dump` | 把一帧按字符格打印成文本，排查排版用 |
 
-要求：终端宽度 ≥ 122 列、高度 ≥ 39 行（启动时会尝试调整窗口并提示）。
+> `--shots` / `--obstacles` 的第二个参数是放大倍数（默认 6），例如 `naowa.exe --shots out 8`。
 
 > **编译器注意**：TinyCC 的 **64 位** Windows 版本有寄存器分配 bug——把「多个现算的浮点表达式」直接当实参传给函数时，前两个参数会被后一个覆盖，画面会出现错位色块。本工程用 **MSVC / gcc / 32 位 tcc** 都正常；如果只能用 tcc，请用 `tcc-0.9.27-win32`（32 位版本按栈传参，没有这个问题）。
 >
-> 仓库里的 `naowa.exe` 就是 **32 位 TinyCC 0.9.27** 编的（`--bench 200` 在这台机器上约 20 ms/帧，离 30 fps 的 33 ms 预算还有余量）。
+> 作者本机测速用的 `naowa.exe` 就是 **32 位 TinyCC 0.9.27** 编的（`--bench 200` 约 20 ms/帧，离 30 fps 的 33 ms 预算还有余量）。仓库不收录这个 exe，请自行编译。
 
 ## 二、操作
 
@@ -47,7 +106,7 @@
 
 ![obstacles](screenshots/shot_5_obstacles.png)
 
-> 上面这张是 `naowa.exe --obstacles` 出的素材图（4 倍放大，直接从超采样缓冲导出）：盒子的三条面各自受光、奶茶桶的柱面有主光和反弹光、横杆的奶油盖压在可可横梁上，深色不再是"一坨黑"。
+> 上面这张是 `naowa.exe --obstacles` 出的素材图（6 倍放大，直接从超采样缓冲导出）：盒子的三条面各自受光、奶茶桶的柱面有主光和反弹光、横杆的奶油盖压在可可横梁上，深色不再是"一坨黑"。
 
 道具与奖励（保持明亮暖色，和深色障碍形成语义区分）：
 
