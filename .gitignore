@@ -1,0 +1,16 @@
+# 编译产物
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# 渲染中间产物
+*.bmp
+*.tmp
+_t.exe
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
